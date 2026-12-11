@@ -1,0 +1,15 @@
+{
+  "source_folder": "ucs_20261211_223010_318720",
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "minutes_per_day": 1440,
+  "traffic_on": false,
+  "standard_deviation": "population sd across the observed days, divided by n",
+  "completed_fares": "counted from positive payment changes for each taxi",
+  "mean_completed_fares": 9.8
+}

@@ -1,0 +1,7 @@
+agent,baseline_mean_receipts_gbp,ucs_mean_receipts_gbp,baseline_mean_net_return_gbp,ucs_mean_net_return_gbp
+taxi 100,6.0,107.8,-493.8,-269.0
+taxi 101,27.4,132.0,-493.6,-262.4
+taxi 102,29.4,120.2,-257.0,-257.0
+taxi 103,0.0,0.0,-257.0,-257.0
+dispatcher,6.977777777777778,40.0,6.977777777777778,40.0
+whole operation,69.77777777777777,400.0,-1494.4222222222222,-1005.4

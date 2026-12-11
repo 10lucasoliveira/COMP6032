@@ -355,45 +355,32 @@ class Taxi:
       ''' HERE IS THE PART THAT YOU NEED TO MODIFY
       '''
 
-      # TODO
-      # this function should build your route and fill the _path list for each new
-      # journey. Below is a naive depth-first search implementation. You should be able
-      # to do much better than this!
+      # uniform cost search, following lecture 2.
+      # route cost is the sum of the road distances stored in the map.
       def _planPath(self, origin, destination, **args):
-          # if we are nowhere, there is only one sensible destination: our _onDutyPos
           if origin is None:
              return [self._onDutyPos]
-          # the list of explored paths. Recursive invocations pass in explored as a parameter
-          if 'explored' not in args:
-             args['explored'] = {}
-          # add this origin to the explored list
-          # explored is a dict purely so we can hash its index for fast lookup, so its value doesn't matter
-          args['explored'][origin] = None 
-          # the actual path we are going to generate
-          path = [origin]
-          # take the next node in the frontier, and expand it depth-wise               
-          if origin in self._map:
-             # the frontier of unexplored paths (from this Node
-             frontier = [node for node in self._map[origin].keys() if node not in args['explored']]
-             # recurse down to the next node. This will automatically create a depth-first
-             # approach because the recursion won't bottom out until no more frontier nodes
-             # can be generated 
-             for nextNode in frontier:
-                 path = path + self._planPath(nextNode, destination, explored=args['explored'])
-                 # stop early as soon as the destination has been found by any route.
-                 if destination in path:
-                    # validate path
-                    if len(path) > 1:
-                       try:
-                           # use a generator expression to find any invalid nodes in the path
-                           badNode = next(pnode for pnode in path[1:] if pnode not in self._map[path[path.index(pnode)-1]].keys())
-                           raise IndexError("Invalid path: no route from ({0},{1}) to ({2},{3} in map".format(self._map[path.index(pnode)-1][0], self._map[path.index(pnode)-1][1], pnode[0], pnode[1]))
-                       except StopIteration:
-                           pass
-                    return path
-          # didn't reach the destination from any reachable node
-          # no need, therefore, to expand the path for the higher-level call, this is a dead end.
-          return [] 
+          if origin not in self._map or destination not in self._map:
+             return []
+
+          frontier = [(0, origin, [origin])]
+          best_cost = {origin: 0}
+
+          while frontier:
+                cost, current, path = heapq.heappop(frontier)
+                # an older queue entry may have a more expensive route.
+                if cost > best_cost[current]:
+                   continue
+                # check the goal before expanding, including dead-end destinations.
+                if current == destination:
+                   return path
+
+                for neighbour, road in self._map[current].items():
+                    new_cost = cost + road[1]
+                    if neighbour not in best_cost or new_cost < best_cost[neighbour]:
+                       best_cost[neighbour] = new_cost
+                       heapq.heappush(frontier, (new_cost, neighbour, path + [neighbour]))
+          return []
                 
       # TODO
       # this function decides whether to offer a bid for a fare. In general you can consider your current position, time,

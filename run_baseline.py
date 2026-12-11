@@ -1,4 +1,4 @@
-"""Task 1a: measure the supplied algorithms without opening the display.
+"""measure the current taxi and dispatcher algorithms without opening the display.
 
 Run: python run_baseline.py
 Uses the same world, map, taxis and dispatcher as RoboUber.py.
@@ -118,18 +118,22 @@ def main():
     parser.add_argument('--days', type=int, default=5)
     parser.add_argument('--minutes', type=int, default=ruparams.runTime)
     parser.add_argument('--seed', type=int, default=1)
+    parser.add_argument('--label', choices=['baseline', 'ucs', 'current'], default='current')
     args = parser.parse_args()
     if args.days < 1 or args.minutes < 1 or args.seed < 0:
         parser.error('Days and minutes must be positive; seed must be non-negative.')
 
     source = Path(__file__).resolve().parent
     stamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
-    output_dir = source / 'results' / f'baseline_{stamp}'
+    output_dir = source / 'results' / f'{args.label}_{stamp}'
     output_dir.mkdir(parents=True)
     original_files = ['RoboUber.py', 'ruparams.py', 'networld.py', 'node.py',
                       'fare.py', 'faregenerator.py', 'taxi.py', 'dispatcher.py', 'faretypes.csv']
     metadata = {
-        'purpose': 'Task 1a: original algorithms, with seeded random generators',
+        'purpose': f'{args.label} experiment, with seeded random generators',
+        'route_cost': {'baseline': 'original depth-first route',
+                       'ucs': 'sum of mapped road distances',
+                       'current': 'see source code identified by source_sha256'}[args.label],
         'days': args.days, 'minutes_per_day': args.minutes,
         'seeds': list(range(args.seed, args.seed + args.days)),
         'traffic_on': ruparams.trafficOn, 'python': sys.version,
@@ -148,7 +152,7 @@ def main():
     with (output_dir / 'summary.csv').open('w', newline='', encoding='utf-8') as file:
         writer = None
         for seed in metadata['seeds']:
-            print(f'Running original system: seed {seed}...', flush=True)
+            print(f'running {args.label} system: seed {seed}...', flush=True)
             result = run_day(seed, output_dir, args.minutes)
             if writer is None:
                 writer = csv.DictWriter(file, fieldnames=list(result))

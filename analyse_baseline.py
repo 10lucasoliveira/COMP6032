@@ -1,4 +1,4 @@
-"""summarise the five baseline days using the saved csv files."""
+"""summarise simulation days using the saved csv files."""
 import argparse
 import csv
 import json
@@ -22,14 +22,14 @@ def close(a, b):
     return abs(a - b) < 0.000001
 
 
-def analyse(source):
+def analyse(source, label='task1a'):
     metadata = json.loads((source / 'metadata.json').read_text(encoding='utf-8'))
     summary = read_csv(source / 'summary.csv')
     seeds = metadata['seeds']
     minutes = metadata['minutes_per_day']
     assert len(summary) == metadata['days'] == len(seeds)
     assert [int(row['seed']) for row in summary] == seeds
-    output = source.parent / ('task1a_' + source.name)
+    output = source.parent / (label + '_' + source.name)
     output.mkdir(exist_ok=True)
 
     daily = []
@@ -141,5 +141,6 @@ def analyse(source):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path, help='folder containing the baseline summary and timelines')
+    parser.add_argument('--label', choices=['task1a', 'task1b'], default='task1a')
     args = parser.parse_args()
-    analyse(args.source.resolve())
+    analyse(args.source.resolve(), args.label)

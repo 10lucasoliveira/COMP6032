@@ -1,0 +1,19 @@
+{
+  "baseline_folder": "Task 1a: original algorithms, with seeded random generators",
+  "ucs_folder": "ucs experiment, with seeded random generators",
+  "changed_simulation_files": [
+    "taxi.py"
+  ],
+  "same_settings": [
+    "seeds",
+    "minutes_per_day",
+    "traffic_on",
+    "python",
+    "numpy"
+  ],
+  "gross_revenue_increase_percent": 473.2484076433122,
+  "mean_net_loss_reduction_percent": 32.723163169712564,
+  "baseline_total_completed_fares": 9,
+  "ucs_total_completed_fares": 49,
+  "limitation": "same seeds and settings do not ensure identical passenger arrivals after service decisions change"
+}
