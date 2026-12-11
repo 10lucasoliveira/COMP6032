@@ -1,0 +1,33 @@
+{
+  "purpose": "Task 1a: original algorithms, with seeded random generators",
+  "days": 5,
+  "minutes_per_day": 1440,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "traffic_on": false,
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "numpy": "2.5.5",
+  "source_sha256": {
+    "RoboUber.py": "5af08932ef596389f7a4713a2ae66bd430f292d5a2527be81ad948c299608a76",
+    "ruparams.py": "80e4bac01cf0ad70f4474ee1cdbf32d1c220fac4f53b14c141229e32b84f5eb2",
+    "networld.py": "bcb79c585a2b7bfaca9b04a3e65814e059e8475ad9957eac246c3ccf60e26746",
+    "node.py": "ebd3c4e98de1f8dfb76470c1c02e5d850fd974c30c7d64a7b38d187e81dcd126",
+    "fare.py": "212e95d31783ae3bb394aac4dabaf37d61f66213ca17253d09c0f866348ba3a4",
+    "faregenerator.py": "9019029c09eec80a90ff8682b0f08608e835ab0480eec861a7b3ba631e891eca",
+    "taxi.py": "5239e1e7a6dbc390b525d007f17fcb20802c41089051f0158b6a618dd810bd94",
+    "dispatcher.py": "42dcbb6462db4894e48b923c2bb3fc955bdc17e479a8d99b93fc4f02b92c4ef7",
+    "faretypes.csv": "43c6a1ab55bc2c63c697fa4a1d0c06e4d4d5f9824030c3e803f62684db0648cf"
+  },
+  "definitions": {
+    "taxi_receipts": "Payments received, excluding initial capital and before operating costs.",
+    "taxi_net_return": "Final balance minus initial balance; includes operating costs.",
+    "joint_gross_revenue": "Taxi receipts plus dispatcher receipts; no double-counted commission.",
+    "joint_net_return": "Joint gross revenue minus one pound per taxi clockTick.",
+    "minute": "State at time zero, then state after each completed world tick."
+  }
+}
