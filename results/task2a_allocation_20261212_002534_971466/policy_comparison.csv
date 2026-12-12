@@ -1,0 +1,4 @@
+policy,mean_daily_gross_revenue_gbp,mean_daily_operating_cost_gbp,mean_daily_net_return_gbp,total_paid_trips
+original allocation with ucs,400.0,1405.4,-1005.4,49
+"new allocation, zero-minute slack",924.0,1861.2,-937.1999999999999,113
+"new allocation, three-minute slack",931.5555555555555,1868.0,-936.4444444444445,114

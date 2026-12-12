@@ -44,6 +44,9 @@ class Dispatcher:
           self._fareBoard = {}
           # serviceMap gives the dispatcher its service area
           self._map = serviceMap
+          # allow a small pickup-time difference when balancing assignments.
+          self._allocationSlack = 3
+          self._allocationCounts = {}
 
       #_________________________________________________________________________________________________________
       # methods to add objects to the Dispatcher's knowledge base
@@ -222,39 +225,47 @@ class Dispatcher:
              return 150
           return (25+timeToDestination)/0.9
 
-      # TODO
-      # this method decides which taxi to allocate to a given fare. The algorithm here is not a fair allocation
-      # scheme: taxis can (and do!) get starved for fares, simply because they happen to be far away from the
-      # action. You should be able to do better than this. After balancing allocations, try to optimise which
-      # fares are allocated to which taxi (or indeed to any taxi at all!)
+      # filter infeasible assignments, then balance taxis with similar pickup times.
+      # this is a greedy scheduling rule using the constraints from lecture 4.
       def _allocateFare(self, origin, destination, time):
-           # a very simple approach here gives taxis at most 5 ticks to respond, which can
-           # surely be improved upon.
-          if self._parent.simTime-time > 5:
-             allocatedTaxi = -1
-             winnerNode = None
-             fareNode = self._parent.getNode(origin[0],origin[1])
-             # this does the allocation. There are a LOT of conditions to check, namely:
-             # 1) that the fare is asking for transport from a valid location;
-             # 2) that the bidding taxi is in the dispatcher's list of taxis
-             # 3) that the taxi's location is 'on-grid': somewhere in the dispatcher's map
-             # 4) that at least one valid taxi has actually bid on the fare
-             if fareNode is not None:
-                for taxiIdx in self._fareBoard[origin][destination][time].bidders:
-                    if len(self._taxis) > taxiIdx:
-                       bidderLoc = self._taxis[taxiIdx].currentLocation
-                       bidderNode = self._parent.getNode(bidderLoc[0],bidderLoc[1])
-                       if bidderNode is not None:
-                          # ultimately the naive algorithm chosen is which taxi is the closest. This is patently unfair for several
-                          # reasons, but does produce *a* winner.
-                          if winnerNode is None or self._parent.distance2Node(bidderNode,fareNode) < self._parent.distance2Node(winnerNode,fareNode):
-                             allocatedTaxi = taxiIdx
-                             winnerNode = bidderNode
-                          else:
-                             # and after all that, we still have to check that somebody won, because any of the other reasons to invalidate
-                             # the auction may have occurred.
-                             if allocatedTaxi >= 0:
-                                # but if so, allocate the taxi.
-                                self._fareBoard[origin][destination][time].taxi = allocatedTaxi     
-                                self._parent.allocateFare(origin,self._taxis[allocatedTaxi])
+          fare = self._fareBoard[origin][destination][time]
+          if fare.taxi >= 0 or origin not in self._map:
+             return
+          fare_node = self._parent.getNode(origin[0], origin[1])
+          age = self._parent.simTime - time
+          candidates = []
+
+          for taxi_index in sorted(set(fare.bidders)):
+              if taxi_index < 0 or taxi_index >= len(self._taxis):
+                 continue
+              cab = self._taxis[taxi_index]
+              if not cab.onDuty or cab._passenger is not None:
+                 continue
+              if any(info.allocated for info in cab._availableFares.values()):
+                 continue
+              location = cab.currentLocation
+              if location not in self._map:
+                 continue
+              node = self._parent.getNode(location[0], location[1])
+              pickup_time = self._parent.travelTime(node, fare_node)
+              if pickup_time < 0 or cab._account <= pickup_time:
+                 continue
+              if age + pickup_time >= cab._maxFareWait:
+                 continue
+              count = self._allocationCounts.get(cab.number, 0)
+              candidates.append((pickup_time, count, cab.number, taxi_index))
+
+          if not candidates:
+             return
+          fastest = min(candidate[0] for candidate in candidates)
+          nearby = [candidate for candidate in candidates
+                    if candidate[0] <= fastest + self._allocationSlack]
+          # favour fewer assignments within the bounded pickup-time difference.
+          winner = min(nearby, key=lambda candidate: (candidate[1], candidate[0], candidate[2]))
+          taxi_index = winner[3]
+          cab = self._taxis[taxi_index]
+          if self._parent.allocateFare(origin, cab) is False:
+             return
+          fare.taxi = taxi_index
+          self._allocationCounts[cab.number] = self._allocationCounts.get(cab.number, 0) + 1
      

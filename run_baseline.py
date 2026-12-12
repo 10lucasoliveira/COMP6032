@@ -45,7 +45,7 @@ def set_random_generators(world, seed):
                 )
 
 
-def run_day(seed, output_dir, minutes):
+def run_day(seed, output_dir, minutes, allocation_slack=3):
     with (output_dir / f'seed_{seed}_log.txt').open('w', encoding='utf-8') as log:
         with contextlib.redirect_stdout(log):
             world = networld.NetWorld(
@@ -59,6 +59,7 @@ def run_day(seed, output_dir, minutes):
             taxis = [taxi.Taxi(world, 100 + i, service_area=service_map, start_point=point)
                      for i, point in enumerate(start_points)]
             central = dispatcher.Dispatcher(world, taxis=taxis)
+            central._allocationSlack = allocation_slack
             world.addDispatcher(central)
             for cab in taxis:
                 cab.comeOnDuty()
@@ -118,10 +119,13 @@ def main():
     parser.add_argument('--days', type=int, default=5)
     parser.add_argument('--minutes', type=int, default=ruparams.runTime)
     parser.add_argument('--seed', type=int, default=1)
-    parser.add_argument('--label', choices=['baseline', 'ucs', 'current'], default='current')
+    parser.add_argument('--label', choices=['baseline', 'ucs', 'allocation', 'current'], default='current')
+    parser.add_argument('--allocation-slack', type=int, default=3)
     args = parser.parse_args()
     if args.days < 1 or args.minutes < 1 or args.seed < 0:
         parser.error('Days and minutes must be positive; seed must be non-negative.')
+    if args.allocation_slack < 0:
+        parser.error('allocation slack must be non-negative.')
 
     source = Path(__file__).resolve().parent
     stamp = datetime.now().strftime('%Y%m%d_%H%M%S_%f')
@@ -133,11 +137,13 @@ def main():
         'purpose': f'{args.label} experiment, with seeded random generators',
         'route_cost': {'baseline': 'original depth-first route',
                        'ucs': 'sum of mapped road distances',
+                       'allocation': 'sum of mapped road distances',
                        'current': 'see source code identified by source_sha256'}[args.label],
         'days': args.days, 'minutes_per_day': args.minutes,
         'seeds': list(range(args.seed, args.seed + args.days)),
         'traffic_on': ruparams.trafficOn, 'python': sys.version,
         'numpy': numpy.__version__,
+        'allocation_slack_minutes': args.allocation_slack,
         'source_sha256': {name: hashlib.sha256((source / name).read_bytes()).hexdigest()
                           for name in original_files},
         'definitions': {
@@ -153,7 +159,7 @@ def main():
         writer = None
         for seed in metadata['seeds']:
             print(f'running {args.label} system: seed {seed}...', flush=True)
-            result = run_day(seed, output_dir, args.minutes)
+            result = run_day(seed, output_dir, args.minutes, args.allocation_slack)
             if writer is None:
                 writer = csv.DictWriter(file, fieldnames=list(result))
                 writer.writeheader()

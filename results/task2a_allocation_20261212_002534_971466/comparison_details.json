@@ -1,0 +1,23 @@
+{
+  "before_folder": "ucs_20261211_223010_318720",
+  "after_folder": "allocation_20261212_002534_971466",
+  "changed_simulation_files": [
+    "dispatcher.py"
+  ],
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "minutes_per_day": 1440,
+  "traffic_on": false,
+  "allocation_slack_minutes": 3,
+  "gross_revenue_increase_percent": 132.88888888888889,
+  "mean_net_loss_reduction_percent": 6.85851954998563,
+  "before_total_paid_trips": 49,
+  "after_total_paid_trips": 114,
+  "schedule_definition": "passenger snapshots count minute-end observations with a passenger aboard",
+  "limitations": "same seeds do not fix arrivals across policies; assignment counts do not guarantee equal income"
+}
