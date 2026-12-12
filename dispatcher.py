@@ -47,6 +47,7 @@ class Dispatcher:
           # allow a small pickup-time difference when balancing assignments.
           self._allocationSlack = 3
           self._allocationCounts = {}
+          self._fareMargin = 20
 
       #_________________________________________________________________________________________________________
       # methods to add objects to the Dispatcher's knowledge base
@@ -216,14 +217,38 @@ class Dispatcher:
          fare information, even though currently it's not using all of it, because you may wish to
          take into account other details.
       '''
-      # TODO - improve costing
+      # cover estimated pickup and route time, then add a fixed taxi margin.
+      # use only the map and known taxi state, without predicting passenger type.
       def _costFare(self, fare):
-          timeToDestination = self._parent.travelTime(self._parent.getNode(fare.origin[0],fare.origin[1]),
-                                                      self._parent.getNode(fare.destination[0],fare.destination[1]))
-          # if the world is gridlocked, a flat fare applies.
-          if timeToDestination < 0:
+          origin = self._parent.getNode(fare.origin[0], fare.origin[1])
+          destination = self._parent.getNode(fare.destination[0], fare.destination[1])
+          direct_time = self._parent.travelTime(origin, destination)
+          if direct_time < 0:
              return 150
-          return (25+timeToDestination)/0.9
+
+          trip_time = direct_time
+          if self._taxis:
+             route = self._taxis[0]._planPath(fare.origin, fare.destination)
+             if route:
+                trip_time = max(trip_time, len(route) - 1)
+
+          pickup_times = []
+          for cab in self._taxis:
+              if not cab.onDuty or cab._passenger is not None:
+                 continue
+              if any(info.allocated for info in cab._availableFares.values()):
+                 continue
+              if cab.currentLocation not in self._map:
+                 continue
+              route = cab._planPath(cab.currentLocation, fare.origin)
+              if route:
+                 pickup_times.append(len(route) - 1)
+          pickup_time = min(pickup_times) if pickup_times else 25
+
+          # one clock tick costs the taxi one pound; it receives 90% of the quote.
+          price = (pickup_time + trip_time + self._fareMargin) / 0.9
+          upper_bound = min(150, 10 * max(direct_time, 1))
+          return min(upper_bound, max(10, price))
 
       # filter infeasible assignments, then balance taxis with similar pickup times.
       # this is a greedy scheduling rule using the constraints from lecture 4.

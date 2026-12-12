@@ -1,4 +1,4 @@
-"""compare returns and taxi schedules before and after changing allocation."""
+"""compare returns and taxi schedules between simulation versions."""
 import argparse
 import json
 from pathlib import Path
@@ -31,7 +31,7 @@ def schedule_rows(folder, label):
     return rows
 
 
-def compare(before, after):
+def compare(before, after, label='task2a'):
     old_meta = json.loads((before / 'metadata.json').read_text())
     new_meta = json.loads((after / 'metadata.json').read_text())
     for key in ['seeds', 'minutes_per_day', 'traffic_on', 'python', 'numpy']:
@@ -39,7 +39,9 @@ def compare(before, after):
     changed = [name for name, value in old_meta['source_sha256'].items()
                if value != new_meta['source_sha256'][name]]
     assert changed == ['dispatcher.py']
-    output = after.parent / ('task2a_' + after.name)
+    if label == 'task2b':
+        assert old_meta['allocation_slack_minutes'] == new_meta['allocation_slack_minutes']
+    output = after.parent / (label + '_' + after.name)
     output.mkdir(exist_ok=True)
     old_days = read_csv(before / 'summary.csv')
     new_days = read_csv(after / 'summary.csv')
@@ -85,12 +87,13 @@ def compare(before, after):
         'seeds': old_meta['seeds'], 'minutes_per_day': old_meta['minutes_per_day'],
         'traffic_on': old_meta['traffic_on'],
         'allocation_slack_minutes': new_meta['allocation_slack_minutes'],
+        'fare_margin_gbp': new_meta.get('fare_margin_gbp'),
         'gross_revenue_increase_percent': 100 * (new_revenue - old_revenue) / old_revenue,
         'mean_net_loss_reduction_percent': 100 * (abs(old_net) - abs(new_net)) / abs(old_net),
         'before_total_paid_trips': sum(day['paid_trips'] for day in schedules if day['policy'] == 'before'),
         'after_total_paid_trips': sum(day['paid_trips'] for day in schedules if day['policy'] == 'after'),
         'schedule_definition': 'passenger snapshots count minute-end observations with a passenger aboard',
-        'limitations': 'same seeds do not fix arrivals across policies; assignment counts do not guarantee equal income',
+        'limitations': 'same seeds do not fix arrivals across policies; estimates do not guarantee actual journey times',
     }
     (output / 'comparison_details.json').write_text(json.dumps(details, indent=2), encoding='utf-8')
     print(json.dumps(details, indent=2))
@@ -101,5 +104,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('before', type=Path)
     parser.add_argument('after', type=Path)
+    parser.add_argument('--label', choices=['task2a', 'task2b'], default='task2a')
     args = parser.parse_args()
-    compare(args.before.resolve(), args.after.resolve())
+    compare(args.before.resolve(), args.after.resolve(), args.label)

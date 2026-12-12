@@ -141,6 +141,6 @@ def analyse(source, label='task1a'):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', type=Path, help='folder containing the baseline summary and timelines')
-    parser.add_argument('--label', choices=['task1a', 'task1b', 'task2a'], default='task1a')
+    parser.add_argument('--label', choices=['task1a', 'task1b', 'task2a', 'task2b'], default='task1a')
     args = parser.parse_args()
     analyse(args.source.resolve(), args.label)
