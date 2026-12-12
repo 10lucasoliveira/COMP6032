@@ -54,7 +54,7 @@ class Taxi:
          start_point - this gives the location in the network where the taxi will start. It should be an (x,y) tuple.
          default is None which means the world will randomly place the Taxi somewhere on the edge of the service area.
       '''
-      def __init__(self, world, taxi_num, idle_loss=256, max_wait=50, on_duty_time=0, off_duty_time=0, service_area=None, start_point=None):
+      def __init__(self, world, taxi_num, idle_loss=256, max_wait=50, on_duty_time=0, off_duty_time=0, service_area=None, start_point=None, traffic_planning=False):
 
           self._world = world
           self.number = taxi_num
@@ -106,6 +106,11 @@ class Taxi:
           # the dictionary items, meanwhile, contain a FareInfo object with the price, the destination, and whether 
           # or not this taxi has been allocated the fare (and thus should proceed to collect them ASAP from the origin)
           self._availableFares = {}
+          self._trafficPlanning = traffic_planning
+          self._trafficCounts = {}
+          self._trafficState = {}
+          self._trafficDelay = {}
+          self._lastTrafficObservation = -1
 
       # This property allows the dispatcher to query the taxi's location directly. It's like having a GPS transponder
       # in each taxi.
@@ -186,6 +191,8 @@ class Taxi:
       # can collect fares using pickupFare, drop them off using dropoffFare, bid for fares issued by the Dispatcher
       # using transmitFareBid, and any other internal activity seen as potentially useful. 
       def clockTick(self, world):
+          if self._trafficPlanning:
+             self._observeTraffic()
           # automatically go off duty if we have absorbed as much loss as we can in a day
           if self._account <= 0 and self._passenger is None:
              print("Taxi {0} is going off-duty".format(self.number))
@@ -355,13 +362,54 @@ class Taxi:
       ''' HERE IS THE PART THAT YOU NEED TO MODIFY
       '''
 
-      # uniform cost search, following lecture 2.
-      # route cost is the sum of the road distances stored in the map.
+      # observe clear/blocked transitions once per tick, following lecture 9.
+      def _observeTraffic(self):
+          if self._lastTrafficObservation == self._world.simTime:
+             return
+          for location in self._map:
+              node = self._world.getNode(location[0], location[1])
+              blocked = int(not node.haveSpace or node.occupied >= node.capacity)
+              # one clear and one blocked pseudo-observation for each row.
+              counts = self._trafficCounts.setdefault(location, [[1, 1], [1, 1]])
+              if location in self._trafficState:
+                 previous = self._trafficState[location]
+                 counts[previous][blocked] += 1
+              self._trafficState[location] = blocked
+          self._trafficDelay = {}
+          self._lastTrafficObservation = self._world.simTime
+
+      # expected blocked ticks before the first clear state, capped at ten ticks.
+      def _expectedDelay(self, location):
+          if location not in self._trafficDelay:
+             counts = self._trafficCounts[location]
+             state = self._trafficState[location]
+             blocked_next = counts[state][1] / sum(counts[state])
+             stays_blocked = counts[1][1] / sum(counts[1])
+             delay = 0
+             for step in range(10):
+                 delay += blocked_next
+                 blocked_next *= stays_blocked
+             self._trafficDelay[location] = delay
+          return self._trafficDelay[location]
+
+      def _stepCost(self, origin, destination):
+          distance = self._map[origin][destination][1]
+          if not self._trafficPlanning:
+             return distance
+          start = self._world.getNode(origin[0], origin[1])
+          finish = self._world.getNode(destination[0], destination[1])
+          estimate = max(0, self._world.travelTime(start, finish))
+          base_time = max(distance, estimate + max(0, start.traffic))
+          return base_time + self._expectedDelay(destination)
+
+      # uniform cost search, using distance or estimated time plus expected delay.
       def _planPath(self, origin, destination, **args):
           if origin is None:
              return [self._onDutyPos]
           if origin not in self._map or destination not in self._map:
              return []
+          if self._trafficPlanning:
+             self._observeTraffic()
 
           frontier = [(0, origin, [origin])]
           best_cost = {origin: 0}
@@ -376,7 +424,9 @@ class Taxi:
                    return path
 
                 for neighbour, road in self._map[current].items():
-                    new_cost = cost + road[1]
+                    if neighbour == args.get('avoid'):
+                       continue
+                    new_cost = cost + self._stepCost(current, neighbour)
                     if neighbour not in best_cost or new_cost < best_cost[neighbour]:
                        best_cost[neighbour] = new_cost
                        heapq.heappush(frontier, (new_cost, neighbour, path + [neighbour]))
@@ -416,6 +466,28 @@ class Taxi:
       # outputs: a Boolean value (True or False) indicating whether the taxi has indeed chosen to abandon the attempt.
       # if it does, it should definitely call the target Node's abandon() method.
       def _abandonNext(self):
+          if self._trafficPlanning:
+             self._observeTraffic()
+             if self._nextLoc is None:
+                self._entryAttempts = 0
+                return False
+             if self._entryAttempts < 5 or self._loc is None or not self._path:
+                return False
+             destination = self._path[-1]
+             detour = self._planPath(self._loc.index, destination, avoid=self._nextLoc.index)
+             if not detour:
+                return False
+             remaining = list(self._path)
+             if remaining[0] != self._loc.index:
+                remaining.insert(0, self._loc.index)
+             current_cost = sum(self._stepCost(a, b) for a, b in zip(remaining, remaining[1:]))
+             detour_cost = sum(self._stepCost(a, b) for a, b in zip(detour, detour[1:]))
+             if detour_cost + 1 >= current_cost:
+                return False
+             self._nextLoc.abandon(self._nextDirection, self)
+             self._path = detour
+             self._entryAttempts = 0
+             return True
           # simple fixed threshold for abandoning
           if self._entryAttempts >= 5:
              if self._nextLoc is not None: # make sure we have a Node to abandon!

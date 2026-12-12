@@ -14,6 +14,7 @@ numDays = 1    # number of days to run
 # you can change the DisplaySize to be bigger if you want larger-size objects on-screen
 displaySize = (1024,768)
 trafficOn = False
+trafficPlanning = False # enable the two-state traffic planner when desired
 recordFares = False # turn this on to append to faretypes.csv for more fare data
 
 # play around with these parameters if you want, to see how they affect the results.
