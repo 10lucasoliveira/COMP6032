@@ -22,6 +22,7 @@ import ruparams
 import taxi
 from experiment_world import ExperimentWorld
 from traffic_settings import traffic_junctions
+from fare_classifier import load_model
 
 
 def set_random_generators(world, seed):
@@ -49,7 +50,7 @@ def set_random_generators(world, seed):
 
 
 def run_day(seed, output_dir, minutes, allocation_slack=3, fare_margin=20,
-            planner='deterministic', traffic_scale=0, bidding='expected'):
+            planner='deterministic', traffic_scale=0, bidding='expected', pricing='fixed', minimum_margin=2):
     with (output_dir / f'seed_{seed}_log.txt').open('w', encoding='utf-8') as log:
         with contextlib.redirect_stdout(log):
             world = ExperimentWorld(
@@ -63,7 +64,9 @@ def run_day(seed, output_dir, minutes, allocation_slack=3, fare_margin=20,
             taxis = [taxi.Taxi(world, 100 + i, service_area=service_map, start_point=point,
                               traffic_planning=planner == 'probabilistic', expected_bidding=bidding == 'expected')
                      for i, point in enumerate(start_points)]
-            central = dispatcher.Dispatcher(world, taxis=taxis)
+            central = dispatcher.Dispatcher(world, taxis=taxis,
+                        fare_model=load_model() if pricing == 'predictive' else None)
+            central._minimumMargin = minimum_margin
             central._allocationSlack = allocation_slack
             central._fareMargin = fare_margin
             world.addDispatcher(central)
@@ -139,19 +142,24 @@ def main():
     parser.add_argument('--days', type=int, default=5)
     parser.add_argument('--minutes', type=int, default=ruparams.runTime)
     parser.add_argument('--seed', type=int, default=1)
-    parser.add_argument('--label', choices=['baseline', 'ucs', 'allocation', 'pricing', 'traffic', 'bidding', 'current'], default='current')
+    parser.add_argument('--label', choices=['baseline', 'ucs', 'allocation', 'pricing', 'traffic', 'bidding', 'predictive', 'current'], default='current')
     parser.add_argument('--allocation-slack', type=int, default=3)
-    parser.add_argument('--fare-margin', type=float, default=20)
+    parser.add_argument('--fare-margin', type=float)
     parser.add_argument('--planner', choices=['deterministic', 'probabilistic'],
                         default='probabilistic' if ruparams.trafficPlanning else 'deterministic')
     parser.add_argument('--traffic-scale', type=int, choices=[0, 1, 2], default=1 if ruparams.trafficOn else 0)
     parser.add_argument('--bidding', choices=['legacy', 'expected'], default='expected' if ruparams.expectedBidding else 'legacy')
+    parser.add_argument('--pricing', choices=['fixed', 'predictive'],
+                        default='predictive' if ruparams.predictivePricing else 'fixed')
+    parser.add_argument('--minimum-margin', type=float, default=2)
     args = parser.parse_args()
+    if args.fare_margin is None:
+        args.fare_margin = ruparams.predictiveFareMargin if args.pricing == 'predictive' else 20
     if args.days < 1 or args.minutes < 1 or args.seed < 0:
         parser.error('Days and minutes must be positive; seed must be non-negative.')
     if args.allocation_slack < 0:
         parser.error('allocation slack must be non-negative.')
-    if args.fare_margin < 0:
+    if args.fare_margin < 0 or args.minimum_margin < 0:
         parser.error('fare margin must be non-negative.')
 
     source = Path(__file__).resolve().parent
@@ -160,7 +168,7 @@ def main():
     output_dir.mkdir(parents=True)
     original_files = ['RoboUber.py', 'ruparams.py', 'networld.py', 'node.py',
                       'fare.py', 'faregenerator.py', 'taxi.py', 'dispatcher.py', 'faretypes.csv',
-                      'traffic_settings.py', 'experiment_world.py']
+                      'traffic_settings.py', 'experiment_world.py', 'fare_classifier.py']
     metadata = {
         'purpose': f'{args.label} experiment, with seeded random generators',
         'route_cost': 'estimated time plus expected blocked ticks' if args.planner == 'probabilistic' else {'baseline': 'original depth-first route',
@@ -169,12 +177,15 @@ def main():
                        'pricing': 'sum of mapped road distances',
                        'traffic': 'sum of mapped road distances',
                        'bidding': 'sum of mapped road distances',
+                       'predictive': 'sum of mapped road distances',
                        'current': 'see source code identified by source_sha256'}[args.label],
         'days': args.days, 'minutes_per_day': args.minutes,
         'seeds': list(range(args.seed, args.seed + args.days)),
         'traffic_on': args.traffic_scale > 0, 'python': sys.version,
         'traffic_scale': args.traffic_scale, 'planner': args.planner,
         'bidding': args.bidding,
+        'pricing': args.pricing,
+        'minimum_margin_gbp': args.minimum_margin,
         'delay_horizon_ticks': 10,
         'numpy': numpy.__version__,
         'allocation_slack_minutes': args.allocation_slack,
@@ -195,7 +206,7 @@ def main():
         for seed in metadata['seeds']:
             print(f'running {args.label} system: seed {seed}...', flush=True)
             result = run_day(seed, output_dir, args.minutes, args.allocation_slack, args.fare_margin,
-                             args.planner, args.traffic_scale, args.bidding)
+                             args.planner, args.traffic_scale, args.bidding, args.pricing, args.minimum_margin)
             if writer is None:
                 writer = csv.DictWriter(file, fieldnames=list(result))
                 writer.writeheader()

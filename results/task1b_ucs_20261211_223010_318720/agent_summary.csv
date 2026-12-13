@@ -1,7 +1,0 @@
-agent,mean_daily_receipts_gbp,sd_daily_receipts_gbp,mean_daily_operating_cost_gbp,mean_daily_net_return_gbp,sd_daily_net_return_gbp,mean_final_balance_gbp
-taxi 100,107.8,58.82652462962605,376.8,-269.0,24.0,-13.0
-taxi 101,132.0,62.25110440787376,394.4,-262.4,10.8,-6.4
-taxi 102,120.2,18.90396783746735,377.2,-257.0,0.0,-1.0
-taxi 103,0.0,0.0,257.0,-257.0,0.0,-1.0
-dispatcher,40.0,11.03395432962037,0.0,40.0,11.03395432962037,40.0
-whole operation,400.0,110.33954329620373,1405.4,-1005.4,27.2761461381213,18.6

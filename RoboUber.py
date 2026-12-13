@@ -10,6 +10,7 @@ import copy
 import networld
 import taxi
 import dispatcher
+from fare_classifier import load_model
 # the main parameters are in an editable file
 from ruparams import *
 
@@ -45,7 +46,10 @@ def runRoboUber(worldX,worldY,runTime,stop,junctions=None,streets=None,interpola
 
    # and a dispatcher
    print("Adding a dispatcher")
-   dispatcher0 = dispatcher.Dispatcher(parent=svcArea,taxis=taxis)
+   dispatcher0 = dispatcher.Dispatcher(parent=svcArea,taxis=taxis,
+                                      fare_model=load_model() if predictivePricing else None)
+   if predictivePricing:
+      dispatcher0._fareMargin = predictiveFareMargin
 
    # who should be on duty
    svcArea.addDispatcher(dispatcher0)

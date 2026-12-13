@@ -1,5 +1,0 @@
-traffic_scale,planner,days,mean_daily_gross_revenue_gbp,sd_daily_gross_revenue_gbp,mean_daily_net_return_gbp,mean_created_per_day,mean_completed_per_day,mean_wait_cancellations_per_day,observed_wait_cancellation_share,mean_price_cancellations_per_day,mean_negative_estimate_cancellations_per_day,mean_pending_at_end,mean_pickup_wait_minutes,mean_active_taxis_at_end,mean_solvent_active_taxis_at_end
-1,deterministic,5,2710.4444444444443,429.5674539939731,-981.7555555555556,566.0,37.4,351.8,0.6215547703180212,65.6,36.2,75.0,32.090425531914896,0.4,0.2
-1,probabilistic,5,3388.0,397.93255834080026,-782.4000000000001,567.2,48.4,344.0,0.6064880112834978,65.6,36.2,73.0,30.58606557377049,1.4,1.2
-2,deterministic,5,2238.4444444444443,668.0565511658092,-751.9555555555555,564.8,31.8,355.8,0.6299575070821529,65.8,36.4,75.0,31.55,0.6,0.6
-2,probabilistic,5,2680.6666666666665,707.5789359621186,-747.3333333333334,564.6,38.6,351.2,0.6220332979100248,65.8,36.4,72.6,30.61025641025641,0.6,0.4

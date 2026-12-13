@@ -1,7 +1,0 @@
-agent,before_mean_receipts_gbp,before_mean_net_return_gbp,after_mean_receipts_gbp,after_mean_net_return_gbp
-taxi 100,107.8,-269.0,252.2,-258.6
-taxi 101,132.0,-262.4,206.8,-257.0
-taxi 102,120.2,-257.0,213.0,-257.0
-taxi 103,0.0,-257.0,166.4,-257.0
-dispatcher,40.0,40.0,93.15555555555555,93.15555555555555
-whole operation,400.0,-1005.4,931.5555555555555,-936.4444444444445

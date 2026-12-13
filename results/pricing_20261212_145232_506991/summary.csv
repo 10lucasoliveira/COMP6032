@@ -1,4 +1,0 @@
-seed,minutes,dispatcher_receipts,active_taxis_at_end,taxi_100_receipts,taxi_100_net_return,taxi_100_final_balance,taxi_100_duty_minutes,taxi_101_receipts,taxi_101_net_return,taxi_101_final_balance,taxi_101_duty_minutes,taxi_102_receipts,taxi_102_net_return,taxi_102_final_balance,taxi_102_duty_minutes,taxi_103_receipts,taxi_103_net_return,taxi_103_final_balance,taxi_103_duty_minutes,joint_gross_revenue,joint_net_return
-101,1440,439.44444444444434,3,1192.0,-248.0,8.0,1440,1335.0,-105.0,151.0,1440,1202.0,-238.0,18.0,1440,226.0,-257.0,-1.0,483,4394.444444444444,-408.55555555555566
-102,1440,462.44444444444446,2,1257.0,-183.0,73.0,1440,1262.0,-178.0,78.0,1440,778.0,-257.0,-1.0,1035,865.0,-257.0,-1.0,1122,4624.444444444444,-412.55555555555566
-103,1440,252.33333333333337,0,944.0,-257.0,-1.0,1201,490.0,-257.0,-1.0,747,228.0,-257.0,-1.0,485,609.0,-257.0,-1.0,866,2523.3333333333335,-775.6666666666665

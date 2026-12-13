@@ -8,7 +8,8 @@ class ExperimentWorld(NetWorld):
                    'pickup_time', 'completion_time', 'taxi',
                    'expected_pickup_minutes', 'expected_trip_minutes',
                    'pickup_probability', 'delivery_probability', 'expected_return_gbp',
-                   'realised_return_gbp', 'assignment_outcome', 'observed_return_at_end_gbp']
+                   'realised_return_gbp', 'assignment_outcome', 'observed_return_at_end_gbp',
+                   'predicted_type', 'predicted_price_cap']
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -34,6 +35,8 @@ class ExperimentWorld(NetWorld):
         if fare is not None and fare.destination == destination:
             row = self._fareRows[fare]
             row['price'] = fare.price
+            predictions = getattr(self._dispatcher, '_pricePredictions', {})
+            row.update(predictions.get((fare.calltime, fare.origin, fare.destination), {}))
             if fare.maxWait == 0:
                 estimate = self.travelTime(self.getNode(*origin), self.getNode(*destination))
                 row['quote_rejection'] = 'unreachable' if estimate < 0 else 'price'

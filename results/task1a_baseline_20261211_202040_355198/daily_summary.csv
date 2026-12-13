@@ -1,6 +1,0 @@
-seed,joint_gross_revenue_gbp,joint_net_return_gbp,dispatcher_receipts_gbp,completed_fares,active_taxis_at_end,solvent_active_taxis_at_end,first_minute_with_no_active_taxis,first_minute_with_no_solvent_active_taxis
-1,157.77777777777777,-1013.2222222222222,15.777777777777779,4,0,0,330,295
-2,118.88888888888889,-1016.1111111111111,11.88888888888889,3,0,0,329,293
-3,0.0,-2211.0,0.0,0,1,0,,256
-4,32.22222222222222,-1024.7777777777778,3.2222222222222223,1,0,0,286,285
-5,40.0,-2207.0,4.0,1,1,0,,292
