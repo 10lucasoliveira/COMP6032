@@ -36,10 +36,10 @@ def runRoboUber(worldX,worldY,runTime,stop,junctions=None,streets=None,interpola
 
    # create some taxis
    print("Creating taxis")
-   taxi0 = taxi.Taxi(world=svcArea,taxi_num=100,service_area=svcMap,start_point=(20,0),traffic_planning=trafficPlanning)
-   taxi1 = taxi.Taxi(world=svcArea,taxi_num=101,service_area=svcMap,start_point=(49,15),traffic_planning=trafficPlanning)
-   taxi2 = taxi.Taxi(world=svcArea,taxi_num=102,service_area=svcMap,start_point=(15,49),traffic_planning=trafficPlanning)
-   taxi3 = taxi.Taxi(world=svcArea,taxi_num=103,service_area=svcMap,start_point=(0,35),traffic_planning=trafficPlanning)
+   taxi0 = taxi.Taxi(world=svcArea,taxi_num=100,service_area=svcMap,start_point=(20,0),traffic_planning=trafficPlanning,expected_bidding=expectedBidding)
+   taxi1 = taxi.Taxi(world=svcArea,taxi_num=101,service_area=svcMap,start_point=(49,15),traffic_planning=trafficPlanning,expected_bidding=expectedBidding)
+   taxi2 = taxi.Taxi(world=svcArea,taxi_num=102,service_area=svcMap,start_point=(15,49),traffic_planning=trafficPlanning,expected_bidding=expectedBidding)
+   taxi3 = taxi.Taxi(world=svcArea,taxi_num=103,service_area=svcMap,start_point=(0,35),traffic_planning=trafficPlanning,expected_bidding=expectedBidding)
 
    taxis = [taxi0,taxi1,taxi2,taxi3]
 

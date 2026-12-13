@@ -277,6 +277,8 @@ class Dispatcher:
                  continue
               if age + pickup_time >= cab._maxFareWait:
                  continue
+              if getattr(cab, '_expectedBidding', False) and not cab._bidOnFare(time, origin, destination, fare.price):
+                 continue
               count = self._allocationCounts.get(cab.number, 0)
               candidates.append((pickup_time, count, cab.number, taxi_index))
 

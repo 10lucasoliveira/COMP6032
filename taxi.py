@@ -54,7 +54,7 @@ class Taxi:
          start_point - this gives the location in the network where the taxi will start. It should be an (x,y) tuple.
          default is None which means the world will randomly place the Taxi somewhere on the edge of the service area.
       '''
-      def __init__(self, world, taxi_num, idle_loss=256, max_wait=50, on_duty_time=0, off_duty_time=0, service_area=None, start_point=None, traffic_planning=False):
+      def __init__(self, world, taxi_num, idle_loss=256, max_wait=50, on_duty_time=0, off_duty_time=0, service_area=None, start_point=None, traffic_planning=False, expected_bidding=True):
 
           self._world = world
           self.number = taxi_num
@@ -111,6 +111,8 @@ class Taxi:
           self._trafficState = {}
           self._trafficDelay = {}
           self._lastTrafficObservation = -1
+          self._expectedBidding = expected_bidding
+          self._bidEstimates = {}
 
       # This property allows the dispatcher to query the taxi's location directly. It's like having a GPS transponder
       # in each taxi.
@@ -219,6 +221,8 @@ class Taxi:
               # is the fare's originx, and fare[0][2] is the fare's originy, which we can use to
               # build the location tuple.
               origin = (fare[0][1], fare[0][2])
+              retry_bid = (self._expectedBidding and fare[1].bid < 0
+                           and (self._world.simTime - fare[0][0]) % 5 == 0)
               # much more intelligent things could be done here. This simply naively takes the first
               # allocated fare we have and plans a basic path to get us from where we are to where
               # they are waiting. 
@@ -239,7 +243,7 @@ class Taxi:
                    faresToRemove.append(fare[0])
               # may want to bid on available fares. This could be done at any point here, it
               # doesn't need to be a particularly early or late decision amongst the things to do.
-              elif fare[1].bid == 0:
+              elif fare[1].bid == 0 or retry_bid:
                  if self._bidOnFare(fare[0][0],origin,fare[1].destination,fare[1].price):
                     self._world.transmitFareBid(origin, self)
                     fare[1].bid = 1
@@ -355,6 +359,13 @@ class Taxi:
           elif msg == self.FARE_CANCEL:
              for fare in self._availableFares.items():
                  if fare[0][1] == args['origin'][0] and fare[0][2] == args['origin'][1]: # and fare[1].allocated: 
+                    if self._expectedBidding and fare[1].allocated and self._passenger is None:
+                       if self._nextLoc is not None and self._nextLoc.admitted(self) >= 0:
+                          self._nextLoc.abandon(self._nextDirection, self)
+                       self._nextLoc = None
+                       self._nextDirection = -1
+                       self._entryAttempts = 0
+                       self._path = []
                     del self._availableFares[fare[0]]
                     return
       #_____________________________________________________________________________________________________________________
@@ -439,6 +450,57 @@ class Taxi:
       # a hint that maybe some form of CSP solver with automated reasoning might be a good way of implementing this. But
       # other methodologies could work well. For best results you will almost certainly need to use probabilistic reasoning.
       def _bidOnFare(self, time, origin, destination, price):
+          if not self._expectedBidding:
+             return self._legacyBidOnFare(time, origin, destination, price)
+          if not self.onDuty or self._loc is None or self._passenger is not None:
+             return False
+          if self._path or any(info.allocated for info in self._availableFares.values()):
+             return False
+          if origin == destination or origin not in self._map or destination not in self._map:
+             return False
+          pickup = self._planPath(self._loc.index, origin)
+          journey = self._planPath(origin, destination)
+          if not pickup or not journey:
+             return False
+          pickup_time = self._routeTime(pickup) + 2
+          journey_time = self._routeTime(journey) + 1
+          remaining_wait = self._maxFareWait - (self._world.simTime - time)
+          if pickup_time >= remaining_wait or self._account <= pickup_time + journey_time:
+             return False
+          pickup_probability = self._routeReliability(pickup, remaining_wait - pickup_time)
+          delivery_probability = self._routeReliability(journey, 10)
+          # two outcomes: payment after successful service, or costs without payment.
+          expected_return = pickup_probability * (delivery_probability * 0.9 * price - journey_time) - pickup_time
+          self._bidEstimates[time, origin, destination] = {
+              'expected_pickup_minutes': pickup_time, 'expected_trip_minutes': journey_time,
+              'pickup_probability': pickup_probability, 'delivery_probability': delivery_probability,
+              'expected_return_gbp': expected_return,
+          }
+          return expected_return > 0
+
+      def _routeTime(self, path):
+          if not self._trafficPlanning:
+             return len(path) - 1
+          return sum(max(1, self._stepCost(a, b)) for a, b in zip(path, path[1:]))
+
+      def _routeReliability(self, path, slack):
+          if not self._trafficPlanning or len(path) < 2:
+             return 1
+          horizon = min(10, max(1, int(slack)))
+          locations = list(path[1:])
+          if not self._world.getNode(*path[0]).haveSpace:
+             locations.insert(0, path[0])
+          probability = 1
+          for location in locations:
+              counts = self._trafficCounts[location]
+              state = self._trafficState[location]
+              blocked_next = counts[state][1] / sum(counts[state])
+              stays_blocked = counts[1][1] / sum(counts[1])
+              probability *= 1 - blocked_next * stays_blocked**(horizon - 1)
+          return probability
+
+      # retain the supplied rule for controlled before-and-after experiments.
+      def _legacyBidOnFare(self, time, origin, destination, price):
           NoCurrentPassengers = self._passenger is None
           NoAllocatedFares = len([fare for fare in self._availableFares.values() if fare.allocated]) == 0
           TimeToOrigin = self._world.travelTime(self._loc, self._world.getNode(origin[0], origin[1]))

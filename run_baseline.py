@@ -49,7 +49,7 @@ def set_random_generators(world, seed):
 
 
 def run_day(seed, output_dir, minutes, allocation_slack=3, fare_margin=20,
-            planner='deterministic', traffic_scale=0):
+            planner='deterministic', traffic_scale=0, bidding='expected'):
     with (output_dir / f'seed_{seed}_log.txt').open('w', encoding='utf-8') as log:
         with contextlib.redirect_stdout(log):
             world = ExperimentWorld(
@@ -61,7 +61,7 @@ def run_day(seed, output_dir, minutes, allocation_slack=3, fare_margin=20,
             service_map = world.exportMap()
             start_points = [(20, 0), (49, 15), (15, 49), (0, 35)]
             taxis = [taxi.Taxi(world, 100 + i, service_area=service_map, start_point=point,
-                              traffic_planning=planner == 'probabilistic')
+                              traffic_planning=planner == 'probabilistic', expected_bidding=bidding == 'expected')
                      for i, point in enumerate(start_points)]
             central = dispatcher.Dispatcher(world, taxis=taxis)
             central._allocationSlack = allocation_slack
@@ -117,6 +117,7 @@ def run_day(seed, output_dir, minutes, allocation_slack=3, fare_margin=20,
     # Initial capital is not revenue. Central receipts are included only once.
     summary['joint_gross_revenue'] = taxi_receipts + central._revenue
     summary['joint_net_return'] = summary['joint_gross_revenue'] - sum(duty_minutes)
+    world.finish_recording()
     with (output_dir / f'seed_{seed}_fares.csv').open('w', newline='', encoding='utf-8') as file:
         writer = csv.DictWriter(file, fieldnames=world.fare_fields)
         writer.writeheader()
@@ -138,12 +139,13 @@ def main():
     parser.add_argument('--days', type=int, default=5)
     parser.add_argument('--minutes', type=int, default=ruparams.runTime)
     parser.add_argument('--seed', type=int, default=1)
-    parser.add_argument('--label', choices=['baseline', 'ucs', 'allocation', 'pricing', 'traffic', 'current'], default='current')
+    parser.add_argument('--label', choices=['baseline', 'ucs', 'allocation', 'pricing', 'traffic', 'bidding', 'current'], default='current')
     parser.add_argument('--allocation-slack', type=int, default=3)
     parser.add_argument('--fare-margin', type=float, default=20)
     parser.add_argument('--planner', choices=['deterministic', 'probabilistic'],
                         default='probabilistic' if ruparams.trafficPlanning else 'deterministic')
     parser.add_argument('--traffic-scale', type=int, choices=[0, 1, 2], default=1 if ruparams.trafficOn else 0)
+    parser.add_argument('--bidding', choices=['legacy', 'expected'], default='expected' if ruparams.expectedBidding else 'legacy')
     args = parser.parse_args()
     if args.days < 1 or args.minutes < 1 or args.seed < 0:
         parser.error('Days and minutes must be positive; seed must be non-negative.')
@@ -166,11 +168,13 @@ def main():
                        'allocation': 'sum of mapped road distances',
                        'pricing': 'sum of mapped road distances',
                        'traffic': 'sum of mapped road distances',
+                       'bidding': 'sum of mapped road distances',
                        'current': 'see source code identified by source_sha256'}[args.label],
         'days': args.days, 'minutes_per_day': args.minutes,
         'seeds': list(range(args.seed, args.seed + args.days)),
         'traffic_on': args.traffic_scale > 0, 'python': sys.version,
         'traffic_scale': args.traffic_scale, 'planner': args.planner,
+        'bidding': args.bidding,
         'delay_horizon_ticks': 10,
         'numpy': numpy.__version__,
         'allocation_slack_minutes': args.allocation_slack,
@@ -191,7 +195,7 @@ def main():
         for seed in metadata['seeds']:
             print(f'running {args.label} system: seed {seed}...', flush=True)
             result = run_day(seed, output_dir, args.minutes, args.allocation_slack, args.fare_margin,
-                             args.planner, args.traffic_scale)
+                             args.planner, args.traffic_scale, args.bidding)
             if writer is None:
                 writer = csv.DictWriter(file, fieldnames=list(result))
                 writer.writeheader()

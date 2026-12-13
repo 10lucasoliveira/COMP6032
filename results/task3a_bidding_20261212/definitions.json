@@ -1,0 +1,14 @@
+{
+  "sources": [
+    "results\\bidding_20261212_235119_341842",
+    "results\\bidding_20261212_235130_826034",
+    "results\\bidding_20261212_235152_133860",
+    "results\\bidding_20261212_235152_612080"
+  ],
+  "prediction_cohort": "resolved allocated assignments; completed, cancelled and superseded included",
+  "actual_assignment_return": "taxi cash change from allocation through resolution, including final tick cost",
+  "superseded": "new assignment ends previous cost interval; later cancellation cannot count costs twice",
+  "censored": "assignment unresolved at day end; excluded from forecast error averages",
+  "daily_net": "taxi and dispatcher receipts minus all taxi duty costs, including idle time",
+  "limitations": "route availability is an independence approximation, not a calibrated passenger survival model; policy also retries declined offers and releases cancelled pickup routes"
+}

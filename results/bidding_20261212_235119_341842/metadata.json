@@ -1,0 +1,42 @@
+{
+  "purpose": "bidding experiment, with seeded random generators",
+  "route_cost": "sum of mapped road distances",
+  "days": 5,
+  "minutes_per_day": 1440,
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "traffic_on": false,
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "traffic_scale": 0,
+  "planner": "deterministic",
+  "bidding": "legacy",
+  "delay_horizon_ticks": 10,
+  "numpy": "2.5.5",
+  "allocation_slack_minutes": 3,
+  "fare_margin_gbp": 20,
+  "source_sha256": {
+    "RoboUber.py": "de098796d501afce3b0c83ac6362d79784c2d298b9dcd1922f1333701cf8d799",
+    "ruparams.py": "46bf1086030a733abe49c278eb75fd5b2c4fdd3d66a603e5763cf328e7d7580c",
+    "networld.py": "bcb79c585a2b7bfaca9b04a3e65814e059e8475ad9957eac246c3ccf60e26746",
+    "node.py": "ebd3c4e98de1f8dfb76470c1c02e5d850fd974c30c7d64a7b38d187e81dcd126",
+    "fare.py": "212e95d31783ae3bb394aac4dabaf37d61f66213ca17253d09c0f866348ba3a4",
+    "faregenerator.py": "9019029c09eec80a90ff8682b0f08608e835ab0480eec861a7b3ba631e891eca",
+    "taxi.py": "937bff74d061213d344bea54ff8a2487f3717d127eff7b476bf3ae69428476f9",
+    "dispatcher.py": "d2d5c2e1bc45299ec422d64682360d6064dc0f5fac6c3cc2d774f81869e6d162",
+    "faretypes.csv": "43c6a1ab55bc2c63c697fa4a1d0c06e4d4d5f9824030c3e803f62684db0648cf",
+    "traffic_settings.py": "3d5fd925c671f32e007da3715ef74918b981b0e645eadc71a976c5095acfbf4b",
+    "experiment_world.py": "62a3c6784c40304d900fece5278e791531ea9548ebc1e9107bc72979d46944da"
+  },
+  "definitions": {
+    "taxi_receipts": "Payments received, excluding initial capital and before operating costs.",
+    "taxi_net_return": "Final balance minus initial balance; includes operating costs.",
+    "joint_gross_revenue": "Taxi receipts plus dispatcher receipts; no double-counted commission.",
+    "joint_net_return": "Joint gross revenue minus one pound per taxi clockTick.",
+    "minute": "State at time zero, then state after each completed world tick."
+  }
+}
