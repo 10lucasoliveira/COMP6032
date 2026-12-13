@@ -29,7 +29,7 @@ class Dispatcher:
 
       # constructor only needs to know the world it lives in, although you can also populate its knowledge base
       # with taxi and map information.
-      def __init__(self, parent, taxis=None, serviceMap=None, fare_model=None):
+      def __init__(self, parent, taxis=None, serviceMap=None, fare_model=None, prediction_votes=1):
 
           self._parent = parent
           # our incoming account
@@ -51,6 +51,7 @@ class Dispatcher:
           self._fareModel = fare_model
           self._minimumMargin = 2
           self._pricePredictions = {}
+          self._predictionVotes = prediction_votes
 
       #_________________________________________________________________________________________________________
       # methods to add objects to the Dispatcher's knowledge base
@@ -253,10 +254,14 @@ class Dispatcher:
           upper_bound = min(150, 10 * max(direct_time, 1))
           price = min(upper_bound, max(10, price))
           if self._fareModel is not None:
-             label, predicted_cap = self._fareModel.price_cap(fare.origin, fare.destination)
+             if self._predictionVotes > 1:
+                label, predicted_cap = self._fareModel.price_cap(fare.origin, fare.destination, self._predictionVotes)
+             else:
+                label, predicted_cap = self._fareModel.price_cap(fare.origin, fare.destination)
              # preserve a small margin above collection, trip and scheduling costs.
              minimum_price = (pickup_time + trip_time + 3 + self._minimumMargin) / 0.9
-             price = min(upper_bound, max(10, minimum_price, min(price, predicted_cap)))
+             if predicted_cap is not None:
+                price = min(upper_bound, max(10, minimum_price, min(price, predicted_cap)))
              self._pricePredictions[fare.calltime, fare.origin, fare.destination] = {
                  'predicted_type': label, 'predicted_price_cap': predicted_cap,
              }

@@ -56,17 +56,24 @@ class FareClassifier:
             self.cost_ratios.setdefault(row['label'], []).append(row['max_cost'] / distance)
         self.price_ratios = {label: float(np.median(values)) for label, values in self.cost_ratios.items()}
 
-    def predict(self, coordinates):
+    def neighbours(self, coordinates, count):
         point = (np.array(coordinates) - self.minimum) / self.scale
         distances = np.sum((self.features - point)**2, axis=1)
-        nearest = np.argsort(distances, kind='stable')[:self.k]
+        return np.argsort(distances, kind='stable')[:count]
+
+    def predict(self, coordinates):
+        nearest = self.neighbours(coordinates, self.k)
         votes = Counter(self.labels[index] for index in nearest)
         # resolve tied votes by the nearest example of a tied class.
         maximum = max(votes.values())
         return next(self.labels[index] for index in nearest if votes[self.labels[index]] == maximum)
 
-    def price_cap(self, origin, destination):
+    def price_cap(self, origin, destination, consensus=1):
         label = self.predict([*origin, *destination])
+        if consensus > 1:
+            nearest = self.neighbours([*origin, *destination], consensus)
+            if len(nearest) < consensus or any(self.labels[index] != label for index in nearest):
+                return label, None
         distance = max(1, sum((a-b)**2 for a,b in zip(origin, destination))**.5)
         return label, self.price_ratios[label] * distance
 

@@ -32,6 +32,20 @@ class ClassifierTests(unittest.TestCase):
         model = FareClassifier([example('rich', [0, 0, 10, 0])], 1)
         self.assertTrue(all(model.scale > 0))
 
+    def test_guarded_cap_is_withheld_when_neighbours_disagree(self):
+        model = FareClassifier([example('rich', [0, 0, 10, 0]),
+                                example('budget', [1, 1, 10, 0]),
+                                example('rich', [2, 2, 10, 0])], 1)
+        label, cap = model.price_cap((0, 0), (10, 0), consensus=3)
+        self.assertEqual(label, 'rich')
+        self.assertIsNone(cap)
+
+    def test_guarded_cap_is_used_when_three_neighbours_agree(self):
+        model = FareClassifier([example('budget', [x, 0, x+10, 0]) for x in [0, 1, 2]], 1)
+        label, cap = model.price_cap((0, 0), (5, 0), consensus=3)
+        self.assertEqual(label, 'budget')
+        self.assertEqual(cap, 10)
+
     def test_split_is_disjoint_complete_and_repeatable(self):
         rows = load_data(Path(__file__).with_name('faretypes.csv'))
         split = split_data(rows)
@@ -71,6 +85,10 @@ class PredictivePriceTests(unittest.TestCase):
 
     def test_high_cap_keeps_existing_quote(self):
         self.prepare(1000)
+        self.assertAlmostEqual(self.central._costFare(self.fare), (5+20+20)/.9)
+
+    def test_uncertain_prediction_keeps_existing_quote(self):
+        self.prepare(None)
         self.assertAlmostEqual(self.central._costFare(self.fare), (5+20+20)/.9)
 
 

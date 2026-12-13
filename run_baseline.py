@@ -65,7 +65,8 @@ def run_day(seed, output_dir, minutes, allocation_slack=3, fare_margin=20,
                               traffic_planning=planner == 'probabilistic', expected_bidding=bidding == 'expected')
                      for i, point in enumerate(start_points)]
             central = dispatcher.Dispatcher(world, taxis=taxis,
-                        fare_model=load_model() if pricing == 'predictive' else None)
+                        fare_model=load_model() if pricing != 'fixed' else None,
+                        prediction_votes=3 if pricing == 'guarded' else 1)
             central._minimumMargin = minimum_margin
             central._allocationSlack = allocation_slack
             central._fareMargin = fare_margin
@@ -149,7 +150,7 @@ def main():
                         default='probabilistic' if ruparams.trafficPlanning else 'deterministic')
     parser.add_argument('--traffic-scale', type=int, choices=[0, 1, 2], default=1 if ruparams.trafficOn else 0)
     parser.add_argument('--bidding', choices=['legacy', 'expected'], default='expected' if ruparams.expectedBidding else 'legacy')
-    parser.add_argument('--pricing', choices=['fixed', 'predictive'],
+    parser.add_argument('--pricing', choices=['fixed', 'predictive', 'guarded'],
                         default='predictive' if ruparams.predictivePricing else 'fixed')
     parser.add_argument('--minimum-margin', type=float, default=2)
     args = parser.parse_args()
@@ -186,6 +187,7 @@ def main():
         'bidding': args.bidding,
         'pricing': args.pricing,
         'minimum_margin_gbp': args.minimum_margin,
+        'prediction_votes': 3 if args.pricing == 'guarded' else 1,
         'delay_horizon_ticks': 10,
         'numpy': numpy.__version__,
         'allocation_slack_minutes': args.allocation_slack,

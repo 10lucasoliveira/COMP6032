@@ -28,7 +28,7 @@ def analyse(folders, output):
         if reference is None:
             reference = common
         assert common == reference, 'final comparisons require identical sources and common settings'
-        policy = 'predictive' if metadata['pricing'] == 'predictive' else 'fixed_' + str(int(metadata['fare_margin_gbp']))
+        policy = metadata['pricing'] if metadata['pricing'] != 'fixed' else 'fixed_' + str(int(metadata['fare_margin_gbp']))
         assert metadata['bidding'] == 'expected'
         for row in read_rows(folder / 'summary.csv'):
             seed = int(row['seed'])
@@ -43,7 +43,7 @@ def analyse(folders, output):
             assert created == completed + price + wait + unreachable + pending
             assert abs(sum(float(fare['price']) for fare in fares if fare['status'] == 'completed')
                        - float(row['joint_gross_revenue'])) < 1e-6
-            if policy == 'predictive':
+            if policy in ['predictive', 'guarded']:
                 assert any(fare['predicted_type'] != '' for fare in fares)
             daily.append({'traffic_scale': metadata['traffic_scale'], 'policy': policy, 'seed': seed,
                 'created': created, 'completed': completed, 'price_cancellations': price,
@@ -53,8 +53,9 @@ def analyse(folders, output):
                 'gross_revenue_gbp': float(row['joint_gross_revenue']),
                 'net_return_gbp': float(row['joint_net_return'])})
     summary = []
+    policies = list(dict.fromkeys(row['policy'] for row in daily))
     for traffic in [0, 1]:
-        for policy in ['fixed_20', 'fixed_10', 'predictive']:
+        for policy in policies:
             rows = [row for row in daily if row['traffic_scale'] == traffic and row['policy'] == policy]
             assert len(rows) >= 3 and len({row['seed'] for row in rows}) == len(rows)
             created = sum(row['created'] for row in rows)
@@ -74,12 +75,14 @@ def analyse(folders, output):
         'fixed_20': 'section 3a pricing, margin 20, no fare classifier',
         'fixed_10': 'same margin as predictive pricing, no fare classifier',
         'predictive': 'margin 10, predicted-class training median affordability cap, minimum margin 2',
+        'guarded': 'three-neighbour agreement before applying cap; margin recorded in each run metadata',
         'observed_cancellation_share': 'all observed cancellations divided by generated requests',
         'pending_share': 'waiting or enroute at end; not treated as cancelled or completed',
         'comparison': 'same seeds and settings; requests need not match because node availability affects demand',
         'classifier': 'k chosen on validation accuracy; test used for final offline assessment only',
-        'calibration': 'seeds 101-103; predictive margins 20/2, 20/10, 15/2, 10/2; '
-                       'selected 10/2 by completed share among predictive candidates with positive mean net return'}
+        'calibration': 'original predictive policy: seeds 101-103; revised guarded policy: seeds 201-203, '
+                       'margins 10, 20, 30; selected by completion share separately in each traffic condition '
+                       'among candidates with positive mean joint net return'}
     (output / 'definitions.json').write_text(json.dumps(definitions, indent=2), encoding='utf-8')
     for row in summary:
         print(row)

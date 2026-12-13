@@ -19,7 +19,7 @@ def write_rows(path, rows):
 
 
 def analyse(folders, output):
-    daily, predictions = [], []
+    daily, predictions, agents = [], [], []
     reference = None
     for folder in folders:
         metadata = json.loads((folder / 'metadata.json').read_text(encoding='utf-8'))
@@ -33,6 +33,10 @@ def analyse(folders, output):
             traffic == 1 and metadata['planner'] == 'probabilistic')
         for row in read_rows(folder / 'summary.csv'):
             seed = int(row['seed'])
+            for taxi in range(100, 104):
+                agents.append({'traffic_scale': traffic, 'bidding': metadata['bidding'],
+                    'seed': seed, 'taxi': taxi,
+                    'net_return_gbp': float(row[f'taxi_{taxi}_net_return'])})
             fares = read_rows(folder / f'seed_{seed}_fares.csv')
             assigned = [fare for fare in fares if fare['allocation_time'] != '']
             resolved = [fare for fare in assigned if fare['realised_return_gbp'] != '']
@@ -74,6 +78,16 @@ def analyse(folders, output):
     write_rows(output / 'daily_comparison.csv', daily)
     write_rows(output / 'prediction_comparison.csv', predictions)
     write_rows(output / 'bidding_summary.csv', summary)
+    agent_summary = []
+    for traffic in [0, 1]:
+        for taxi in range(100, 104):
+            record = {'traffic_scale': traffic, 'taxi': taxi}
+            for policy in ['legacy', 'expected']:
+                values = [row['net_return_gbp'] for row in agents if row['traffic_scale'] == traffic
+                          and row['taxi'] == taxi and row['bidding'] == policy]
+                record[policy + '_mean_net_return_gbp'] = mean(values)
+            agent_summary.append(record)
+    write_rows(output / 'agent_comparison.csv', agent_summary)
     definitions = {
         'sources': [str(folder) for folder in folders],
         'prediction_cohort': 'resolved allocated assignments; completed, cancelled and superseded included',
